@@ -147,11 +147,17 @@ h1 .m{color:var(--c1)} h1 .n{color:var(--c2)}
       <div class="intro-lab">
         <svg id="istage" class="gear-svg" role="img" aria-label="톱니바퀴로 보는 최소공배수"></svg>
         <div class="intro-note">
-          <p class="isay" id="isay" aria-live="polite"></p>
-          <div class="intro-controls">
-            <button class="btn" id="ireplay" type="button">↺ 다시 보기</button>
-            <button class="btn primary" id="iskip" type="button">문제 풀러 가기 ▾</button>
+          <div class="stephead">
+            <span class="stepno" id="istepno">1 / 7 단계</span>
+            <div class="dots" id="idots"></div>
           </div>
+          <p class="isay" id="isay" aria-live="polite"></p>
+          <div class="controls">
+            <button class="btn" id="iprev" type="button">◀ 이전</button>
+            <button class="btn" id="iplay" type="button">▶ 자동</button>
+            <button class="btn primary" id="inext" type="button">다음 ▶</button>
+          </div>
+          <button class="ghost" id="iskip" type="button" style="margin-top:4px">문제 풀러 가기 ▾</button>
         </div>
       </div>
     </div>
@@ -282,20 +288,21 @@ function renderStage(svg, Ta, Tb){
 }
 
 /* 독립 타이밍 토큰으로 애니메이션 취소를 다룬다 (화면마다 자기 토큰을 가짐) */
+const lerp = (a,b,t) => a+(b-a)*t;
 function makeAnimator(){
   let tok = 0;
-  function run(gA, gB, rotA, rotB, durMs, {onA,onB,onDone}={}){
+  function run(gA, gB, fromA, toA, fromB, toB, durMs, {onA,onB,onDone}={}){
     const my = ++tok;
     return new Promise(res=>{
-      const finish = ()=>{ if(my===tok){ setRot(gA,rotA*360); setRot(gB,-rotB*360); } onDone && onDone(); res(); };
-      if(reduce || durMs<=0){ setRot(gA,rotA*360); setRot(gB,-rotB*360); onA&&onA(rotA); onB&&onB(rotB); onDone&&onDone(); res(); return; }
-      let lastA=0,lastB=0; const t0=performance.now();
+      const finish = ()=>{ if(my===tok){ setRot(gA,toA*360); setRot(gB,-toB*360); } onDone && onDone(); res(); };
+      if(reduce || durMs<=0){ setRot(gA,toA*360); setRot(gB,-toB*360); onA&&onA(toA); onB&&onB(toB); onDone&&onDone(); res(); return; }
+      let lastA=Math.floor(fromA),lastB=Math.floor(fromB); const t0=performance.now();
       function frame(now){
         if(my!==tok) return;
         const t=Math.min(1,(now-t0)/durMs);
-        const angA=t*360*rotA, angB=-t*360*rotB;
-        setRot(gA,angA); setRot(gB,angB);
-        const curA=Math.floor(angA/360), curB=Math.floor(Math.abs(angB)/360);
+        const curAturn=lerp(fromA,toA,t), curBturn=lerp(fromB,toB,t);
+        setRot(gA,curAturn*360); setRot(gB,-curBturn*360);
+        const curA=Math.floor(curAturn), curB=Math.floor(curBturn);
         if(curA>lastA){ lastA=curA; onA&&onA(curA); }
         if(curB>lastB){ lastB=curB; onB&&onB(curB); }
         if(t<1) requestAnimationFrame(frame); else finish();
@@ -306,33 +313,69 @@ function makeAnimator(){
   return {run, cancel(){ tok++; }};
 }
 
-/* ---------- 인트로: 최소공배수 개념 (4개 vs 6개) ---------- */
+/* ---------- 인트로: 최소공배수 개념 (4개 vs 6개), 클릭마다 한 단계씩 진행 ---------- */
 (function(){
   const isvg = $('istage'), isay = $('isay');
   const Ta=4, Tb=6, L_=lcm(Ta,Tb), ra=L_/Ta, rb=L_/Tb;
-  const anim = makeAnimator();
+  let istep=0, iplaying=false, itimer=0, iS=null;
 
-  function setup(){ return renderStage(isvg, Ta, Tb); }
+  const isteps = [
+    { say:`톱니 <b>${Ta}개</b>짜리 <span class="r">A</span>와 톱니 <b>${Tb}개</b>짜리 <span class="g">B</span>가 맞물려 있어요. 점으로 표시된 두 톱니가 지금 막 만났어요. <b>다음 ▶</b>을 눌러서 한 바퀴씩 돌려볼게요.`,
+      run: async (S, instant) => { setRot(S.gA,0); setRot(S.gB,0); S.tA.textContent=`A · 톱니 ${Ta}개 · 0바퀴`; S.tB.textContent=`B · 톱니 ${Tb}개 · 0바퀴`; S.spark.classList.remove('go'); } },
+    { say:`<span class="r">A</span>를 1바퀴 돌려볼게요. 표시한 톱니가 다시 제자리로 왔어요 → <span class="r">${Ta}</span>의 배수: <b>${Ta}</b>`,
+      run: async (S, instant) => { if(instant){ setRot(S.gA,360); } else { await S.anim.run(S.gA,S.gB, 0,1, 0,0, 900, {onA:()=>pulseMark(S.gA,'a')}); } S.tA.textContent=`A · 톱니 ${Ta}개 · 1바퀴`; } },
+    { say:`<span class="r">A</span> 2바퀴째예요 → <span class="r">${Ta}</span>의 배수: ${Ta}, ${2*Ta}`,
+      run: async (S, instant) => { if(instant){ setRot(S.gA,720); } else { await S.anim.run(S.gA,S.gB, 1,2, 0,0, 900, {onA:()=>pulseMark(S.gA,'a')}); } S.tA.textContent=`A · 톱니 ${Ta}개 · 2바퀴`; } },
+    { say:`<span class="r">A</span> 3바퀴째! → <span class="r">${Ta}</span>의 배수: ${Ta}, ${2*Ta}, ${3*Ta}. A는 일단 여기서 멈출게요.`,
+      run: async (S, instant) => { if(instant){ setRot(S.gA,1080); } else { await S.anim.run(S.gA,S.gB, 2,3, 0,0, 900, {onA:()=>pulseMark(S.gA,'a')}); } S.tA.textContent=`A · 톱니 ${Ta}개 · 3바퀴`; } },
+    { say:`이번엔 <span class="g">B</span>를 돌려볼게요. B가 1바퀴 돌면 → <span class="g">${Tb}</span>의 배수: <b>${Tb}</b>`,
+      run: async (S, instant) => { if(instant){ setRot(S.gB,-360); } else { await S.anim.run(S.gA,S.gB, 3,3, 0,1, 900, {onB:()=>pulseMark(S.gB,'b')}); } S.tB.textContent=`B · 톱니 ${Tb}개 · 1바퀴`; } },
+    { say:`<span class="g">B</span> 2바퀴째! → <span class="g">${Tb}</span>의 배수: ${Tb}, ${2*Tb}. 어? <b>${2*Tb}</b>이 A의 배수 목록에도 있었죠?`,
+      run: async (S, instant) => { if(instant){ setRot(S.gB,-720); } else { await S.anim.run(S.gA,S.gB, 3,3, 1,2, 900, {onB:()=>pulseMark(S.gB,'b')}); S.spark.classList.add('go'); } S.tB.textContent=`B · 톱니 ${Tb}개 · 2바퀴`; } },
+    { final:true,
+      say:`맞아요! ${Ta}의 배수(${Ta}, ${2*Ta}, <b>${L_}</b>)와 ${Tb}의 배수(${Tb}, <b>${L_}</b>) 중 처음 겹치는 수 <b>${L_}</b>이 바로 <b>최소공배수</b>예요. 그래서 A는 ${ra}바퀴, B는 ${rb}바퀴를 돌면 두 톱니가 동시에 다시 만나요. 이번엔 둘이 함께 맞물려 도는 모습을 볼까요?`,
+      run: async (S, instant) => {
+        setRot(S.gA,0); setRot(S.gB,0); S.tA.textContent=`A · 톱니 ${Ta}개 · 0바퀴`; S.tB.textContent=`B · 톱니 ${Tb}개 · 0바퀴`; S.spark.classList.remove('go');
+        if(instant){ setRot(S.gA, ra*360); setRot(S.gB, -rb*360); S.tA.textContent=`A · 톱니 ${Ta}개 · ${ra}바퀴`; S.tB.textContent=`B · 톱니 ${Tb}개 · ${rb}바퀴`; S.spark.classList.add('go'); return; }
+        await S.anim.run(S.gA,S.gB, 0,ra, 0,rb, 2200, {
+          onA:n=>{ pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`; },
+          onB:n=>{ pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`; },
+        });
+        S.spark.classList.add('go');
+      } },
+  ];
 
-  async function playIntro(){
-    anim.cancel();
-    isay.innerHTML = `톱니 <b>${Ta}개</b>짜리 <span class="r">A</span>와 톱니 <b>${Tb}개</b>짜리 <span class="g">B</span>가 맞물려 있어요. 점으로 표시된 두 톱니가 지금 막 만났어요. 돌리면서 이 둘이 다시 만나는 순간을 찾아볼게요.`;
-    const S = setup();
-    await new Promise(r=>setTimeout(r, reduce?0:900));
-    const notesSeen = {a:[], b:[]};
-    await anim.run(S.gA, S.gB, ra, rb, reduce?0:3200, {
-      onA:(n)=>{ pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`; notesSeen.a.push(n*Ta);
-        isay.innerHTML = `<span class="r">A</span>가 <b>${n}바퀴</b> 돌았어요 → <span class="r">${Ta}</span>의 배수: ${notesSeen.a.join(', ')}`; },
-      onB:(n)=>{ pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`; notesSeen.b.push(n*Tb);
-        isay.innerHTML = `<span class="g">B</span>가 <b>${n}바퀴</b> 돌았어요 → <span class="g">${Tb}</span>의 배수: ${notesSeen.b.join(', ')}`; },
-    });
-    S.spark.classList.add('go');
-    isay.innerHTML = `표시된 두 톱니가 다시 만났어요! <span class="r">${Ta}</span>의 배수(4,8,<b>12</b>...)와 <span class="g">${Tb}</span>의 배수(6,<b>12</b>...) 중 <b>처음으로 같아지는 수 12</b>가 바로 <b>최소공배수</b>예요. 그래서 A는 ${ra}바퀴, B는 ${rb}바퀴 만에 다시 만나요.`;
+  function iUpdatePanel(){
+    isay.innerHTML = isteps[istep].say;
+    $('istepno').textContent = `${istep+1} / ${isteps.length} 단계`;
+    $('idots').innerHTML = isteps.map((_,i)=>`<button type="button" aria-label="${i+1}단계로" class="${i<=istep?'on':''}" data-k="${i}"></button>`).join('');
+    $('iprev').disabled = istep===0;
+    $('inext').textContent = istep===isteps.length-1 ? '↺ 처음부터' : '다음 ▶';
   }
 
-  $('ireplay').onclick = playIntro;
+  async function irender(k){
+    istep=k; iUpdatePanel();
+    iS.anim.cancel();
+    for(let i=0;i<k;i++) await isteps[i].run(iS, true);
+    await isteps[k].run(iS, false);
+    if(iplaying){
+      if(istep<isteps.length-1) itimer=setTimeout(()=>irender(istep+1), 1600);
+      else isetPlaying(false);
+    }
+  }
+
+  function isetPlaying(on){ iplaying=on; $('iplay').textContent = on ? '⏸ 멈춤' : '▶ 자동'; if(!on) clearTimeout(itimer); }
+  function igo(k){ clearTimeout(itimer); if(k<0||k>=isteps.length) return; irender(k); }
+
+  $('inext').onclick = () => { isetPlaying(false); if(istep===isteps.length-1) igo(0); else igo(istep+1); };
+  $('iprev').onclick = () => { isetPlaying(false); igo(istep-1); };
+  $('iplay').onclick = () => { if(iplaying){ isetPlaying(false); return; } isetPlaying(true); igo(istep===isteps.length-1?0:istep+1); };
+  $('idots').onclick = e => { const b=e.target.closest('button'); if(b){ isetPlaying(false); igo(+b.dataset.k); } };
   $('iskip').onclick = () => document.querySelector('.tabs').scrollIntoView({behavior: reduce?'auto':'smooth', block:'start'});
-  playIntro();
+
+  iS = renderStage(isvg, Ta, Tb);
+  iS.anim = makeAnimator();
+  irender(0);
 })();
 
 /* ---------- 문제 데이터 ---------- */
@@ -350,7 +393,7 @@ G.g1 = {
      run:async S=>{ await new Promise(r=>setTimeout(r,200)); }},
     {say:`<span class="r">A</span>가 1바퀴 돌 때마다 표시한 톱니는 처음 자리로 돌아와요. 그래서 A의 배수를 나열하면: <b>${Ta}, ${2*Ta}, ${3*Ta}, ${4*Ta} ...</b>`,
      note:`A(${Ta})의 배수: ${Ta}, ${2*Ta}, ${3*Ta}, ${4*Ta} ...`,
-     run:async S=>{ await S.anim.run(S.gA, S.gB, 2, 2*Tb/Ta, reduce?0:1400, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}}); }},
+     run:async S=>{ await S.anim.run(S.gA, S.gB, 0, 2, 0, 2*Tb/Ta, reduce?0:1400, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}}); }},
     {say:`<span class="g">B</span>도 마찬가지예요. B의 배수를 나열하면: <b>${Tb}, ${2*Tb}, ${3*Tb} ...</b>`,
      note:`B(${Tb})의 배수: ${Tb}, ${2*Tb}, ${3*Tb} ...`,
      run:async S=>{ /* 그대로 둔다 */ await new Promise(r=>setTimeout(r,150)); }},
@@ -361,7 +404,7 @@ G.g1 = {
      say:`그래서 A는 ${l}÷${Ta} = <b>${ra}바퀴</b>, B는 ${l}÷${Tb} = <b>${rb}바퀴</b> 돌아야 처음 맞물렸던 톱니가 다시 만나요!`,
      note:`A = ${l}÷${Ta} = <b>${ra}바퀴</b>, B = ${l}÷${Tb} = <b>${rb}바퀴</b>`,
      run:async S=>{ S.tA.textContent=`A · 톱니 ${Ta}개 · 0바퀴`; S.tB.textContent=`B · 톱니 ${Tb}개 · 0바퀴`;
-       await S.anim.run(S.gA, S.gB, ra, rb, reduce?0:2600, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
+       await S.anim.run(S.gA, S.gB, 0, ra, 0, rb, reduce?0:2600, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
        S.spark.classList.add('go'); }},
   ];}
 };
@@ -381,7 +424,7 @@ G.g2 = {
      run:async S=>{ await new Promise(r=>setTimeout(r,150)); }},
     {say:`그래서 A는 ${l}÷${Ta} = <b>${ra}바퀴</b>, B는 ${l}÷${Tb} = <b>${rb}바퀴</b> 돌면 처음 맞물렸던 톱니가 다시 만나요.`,
      note:`A = ${l}÷${Ta} = <b>${ra}바퀴</b>, B = ${l}÷${Tb} = <b>${rb}바퀴</b>`,
-     run:async S=>{ await S.anim.run(S.gA, S.gB, ra, rb, reduce?0:2800, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
+     run:async S=>{ await S.anim.run(S.gA, S.gB, 0, ra, 0, rb, reduce?0:2800, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
        S.spark.classList.add('go'); }},
     {final:true,
      say:`A는 1바퀴에 ${minA}분이 걸리니까, ${ra}바퀴를 도는 데는 ${ra} × ${minA} = <b>${t}분</b>이 걸려요. 그 ${t}분 동안 B도 정확히 ${rb}바퀴를 돌아서 자기 자리로 돌아와요!`,
@@ -405,7 +448,7 @@ G.g3 = {
      run:async S=>{ await new Promise(r=>setTimeout(r,150)); }},
     {say:`A는 ${l}÷${Ta} = <b>${ra}바퀴</b>, B는 ${l}÷${Tb} = <b>${rb}바퀴</b> 돌면 두 표시 톱니가 다시 만나요.`,
      note:`A = ${l}÷${Ta} = <b>${ra}바퀴</b>, B = ${l}÷${Tb} = <b>${rb}바퀴</b>`,
-     run:async S=>{ await S.anim.run(S.gA, S.gB, ra, rb, reduce?0:2400, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
+     run:async S=>{ await S.anim.run(S.gA, S.gB, 0, ra, 0, rb, reduce?0:2400, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
        S.spark.classList.add('go'); }},
     {final:true,
      say:`A가 1바퀴 도는 데 ${minA}분이니, ${ra}바퀴 도는 데는 ${ra} × ${minA} = <b>${t}분</b>이 걸려요. 톱니 수가 적을수록 더 빨리 도니까, 그 사이 B는 더 적은 ${rb}바퀴만 돌고도 정확히 자기 자리로 돌아와요.`,
