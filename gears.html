@@ -1,0 +1,503 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>최소공배수 톱니바퀴 탐험</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#edf2f9; --card:#ffffff; --ink:#1c2742; --muted:#5d6b86; --line:#d3deec;
+  --shape:#ffe6a0; --accent:#2f62e0; --accent-ink:#ffffff;
+  --c1:#e8484a; --c2:#14937f; --c3:#7a4bd6; --c4:#e9820f;
+  --ok:#14937f; --bad:#d23d3f;
+  --f-disp:"Jua","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151f; --card:#171f2c; --ink:#e6ecf6; --muted:#9aa8bf; --line:#2a3546;
+  --shape:#5b4c22; --accent:#7096ff; --accent-ink:#0f151f;
+  --c1:#ff7471; --c2:#3cc9b4; --c3:#a988ff; --c4:#ffab4a;
+  --ok:#3cc9b4; --bad:#ff7471; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0f151f; --card:#171f2c; --ink:#e6ecf6; --muted:#9aa8bf; --line:#2a3546;
+  --shape:#5b4c22; --accent:#7096ff; --accent-ink:#0f151f;
+  --c1:#ff7471; --c2:#3cc9b4; --c3:#a988ff; --c4:#ffab4a;
+  --ok:#3cc9b4; --bad:#ff7471; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.65}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:28px 4px}
+.eyebrow{margin:0;font-size:.82rem;letter-spacing:.08em;color:var(--muted);font-weight:700;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.navlink{font-size:.82rem;font-weight:700;color:var(--accent);text-decoration:none;border:1.5px solid var(--line);padding:3px 10px;border-radius:99px;letter-spacing:0}
+.navlink:hover{border-color:var(--accent)}
+h1{font-family:var(--f-disp);font-weight:400;font-size:clamp(2rem,5.5vw,3rem);line-height:1.15;margin:.15em 0 .2em;text-wrap:balance}
+h1 .m{color:var(--c1)} h1 .n{color:var(--c2)}
+.lede{margin:0;max-width:64ch;color:var(--muted)}
+.intro{margin-block:18px 8px}
+.intro-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px 20px}
+.intro-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:10px}
+.intro-head h2{font-family:var(--f-disp);font-weight:400;font-size:1.5rem;margin:.1em 0}
+.intro-head h2 .r{color:var(--c1)} .intro-head h2 .g{color:var(--c2)}
+.intro-lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:center}
+@media (max-width:760px){.intro-lab{grid-template-columns:minmax(0,1fr)}}
+.intro-note{display:flex;flex-direction:column;gap:12px;min-width:0}
+.isay{font-size:1.08rem;margin:0;min-height:6.5em}
+.isay b{color:var(--accent)}
+.isay .r{color:var(--c1);font-weight:700} .isay .g{color:var(--c2);font-weight:700}
+.intro-controls{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:20px 18px}
+@media (max-width:640px){.tabs{grid-template-columns:repeat(1,minmax(0,1fr))}}
+.tab{display:flex;gap:10px;align-items:center;padding:12px 14px;border:2px solid var(--line);background:var(--card);border-radius:14px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;min-width:0}
+.tab:hover{border-color:var(--muted)}
+.tab:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tab[aria-selected="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.tab .num{font-family:var(--f-disp);font-size:1.3rem;color:var(--accent);flex:none;width:1.6em;text-align:center}
+.tab .tt{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.tab .tn{font-family:var(--f-disp);font-size:1.02rem;word-break:keep-all}
+.tab .tk{font-size:.78rem;color:var(--muted)}
+.lab{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.board,.box{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.board{padding:16px;position:relative;min-width:0}
+.board-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.kind{font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:99px;letter-spacing:.04em;background:color-mix(in srgb,var(--c3) 15%,transparent);color:var(--c3)}
+.board-head h2{font-family:var(--f-disp);font-weight:400;font-size:1.45rem;margin:0;flex:1 1 auto;min-width:0}
+.ghost{font:inherit;font-size:.9rem;font-weight:500;color:var(--ink);background:transparent;border:1.5px solid var(--line);padding:6px 12px;border-radius:10px;cursor:pointer}
+.ghost:hover{border-color:var(--muted)}
+.q{margin:0 0 4px;color:var(--muted)}
+#gstage{width:100%;height:auto;max-height:420px;display:block;touch-action:manipulation}
+.board-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:.85rem;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:5px}
+.chip{font-family:var(--f-disp);font-size:1.2rem;color:var(--accent-ink);background:var(--accent);padding:4px 16px;border-radius:99px;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.box{padding:16px 18px}
+.box h3{font-family:var(--f-disp);font-weight:400;font-size:1.15rem;margin:0 0 8px}
+.try .fields{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:8px}
+.try .field{display:flex;align-items:center;gap:6px}
+.try .field b{color:var(--accent);font-size:.92rem}
+.try input{font:inherit;font-size:1.05rem;width:5.2em;padding:6px 8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.try .unit{font-weight:700;font-size:.92rem}
+.fb{margin:8px 0 0;font-size:.95rem;min-height:1.6em}
+.fb.ok{color:var(--ok);font-weight:700} .fb.bad{color:var(--bad)}
+.stephead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.stepno{font-weight:700;font-size:.85rem;color:var(--accent);letter-spacing:.04em}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots button{width:12px;height:12px;border-radius:50%;border:2px solid var(--accent);background:transparent;padding:0;cursor:pointer}
+.dots button.on{background:var(--accent)}
+.say{font-size:1.06rem;margin:0;min-height:7.2em}
+.say b{color:var(--accent)}
+.say .r{color:var(--c1);font-weight:700} .say .g{color:var(--c2);font-weight:700} .say .v{color:var(--c3);font-weight:700}
+.controls{display:grid;grid-template-columns:1fr 1.2fr 1.4fr;gap:8px;margin-top:12px}
+.btn{font:inherit;font-weight:700;font-size:.95rem;padding:10px 8px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08)}
+.notes ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:4px;font-variant-numeric:tabular-nums}
+.notes li::marker{color:var(--muted);font-weight:700}
+.notes li b{color:var(--accent)}
+.notes .empty{margin:0;color:var(--muted);font-size:.92rem}
+.ideas{margin-block:26px 40px}
+.ideas h2{font-family:var(--f-disp);font-weight:400;font-size:1.5rem;margin:0 0 12px}
+.idea-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.idea-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.idea-grid{grid-template-columns:minmax(0,1fr)}}
+.idea{padding:14px 16px;border-top:4px solid var(--line);background:var(--card);border-radius:4px 4px 14px 14px}
+.idea h3{font-family:var(--f-disp);font-weight:400;font-size:1.1rem;margin:0 0 4px}
+.idea p{margin:0;font-size:.93rem;color:var(--muted)}
+.idea.i1{border-top-color:var(--c1)} .idea.i2{border-top-color:var(--c2)} .idea.i3{border-top-color:var(--c4)} .idea.i4{border-top-color:var(--c3)}
+
+/* gear svg */
+.gear-svg .gear{stroke:var(--ink);stroke-width:.06;stroke-linejoin:round;vector-effect:none}
+.gear-svg .gear.a{fill:var(--c1);fill-opacity:.3}
+.gear-svg .gear.b{fill:var(--c2);fill-opacity:.3}
+.gear-svg .hub{stroke:var(--ink);stroke-width:.06;fill:var(--card)}
+.gear-svg .axle{fill:var(--ink)}
+.gear-svg .mark{stroke:var(--ink);stroke-width:.05}
+.gear-svg .mark.a-mark{fill:var(--c1)}
+.gear-svg .mark.b-mark{fill:var(--c2)}
+.gear-svg .mark.pulse{animation:markpulse .5s ease-in-out 2}
+@keyframes markpulse{50%{r:1.3}}
+.gear-svg .spark{fill:var(--c4);opacity:0}
+.gear-svg .spark.go{animation:sparkpop .9s ease-out 1;opacity:1}
+@keyframes sparkpop{0%{r:.2;opacity:1}70%{r:1.6;opacity:1}100%{r:.3;opacity:0}}
+.gear-svg .lbl{font-family:var(--f-disp);font-size:.9px;fill:var(--ink);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--card);stroke-width:.25px;stroke-linejoin:round}
+.gear-svg .lbl.acc{fill:var(--accent)}
+.gear-svg .mesh{stroke:var(--muted);stroke-width:.05;stroke-dasharray:.3 .25}
+@media (prefers-reduced-motion: reduce){.gear-svg .mark.pulse,.gear-svg .spark.go,.chip{animation:none}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">초등 5학년 · 최소공배수 · 심화 <a class="navlink" href="index.html">◀ 둘레와 넓이 탐험으로</a></p>
+    <h1><span class="m">맞물려</span> 도는 <span class="n">톱니바퀴</span></h1>
+    <p class="lede">두 톱니바퀴가 맞물려 돌아갈 때, 처음 맞닿았던 톱니가 다시 만나려면 각각 몇 바퀴를 돌아야 할까요? 그 답을 찾는 열쇠가 바로 <b>최소공배수</b>예요.</p>
+  </div>
+</header>
+
+<section class="intro" id="intro">
+  <div class="wrap">
+    <div class="intro-card">
+      <div class="intro-head">
+        <h2><span class="r">최소공배수</span>가 뭐예요?</h2>
+      </div>
+      <div class="intro-lab">
+        <svg id="istage" class="gear-svg" role="img" aria-label="톱니바퀴로 보는 최소공배수"></svg>
+        <div class="intro-note">
+          <p class="isay" id="isay" aria-live="polite"></p>
+          <div class="intro-controls">
+            <button class="btn" id="ireplay" type="button">↺ 다시 보기</button>
+            <button class="btn primary" id="iskip" type="button">문제 풀러 가기 ▾</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <nav class="tabs" role="tablist" aria-label="문제 고르기">
+    <button class="tab" role="tab" id="tab-g1" data-id="g1"><span class="num">1</span><span class="tt"><span class="tn">톱니 9개 vs 12개</span><span class="tk">몇 바퀴 돌면 다시 만날까?</span></span></button>
+    <button class="tab" role="tab" id="tab-g2" data-id="g2"><span class="num">2</span><span class="tt"><span class="tn">톱니 50개 vs 60개</span><span class="tk">바퀴 수 + 걸리는 시간</span></span></button>
+    <button class="tab" role="tab" id="tab-g3" data-id="g3"><span class="num">3</span><span class="tt"><span class="tn">톱니 20개 vs 30개</span><span class="tk">B 기준으로 시간 구하기</span></span></button>
+  </nav>
+
+  <section class="lab">
+    <div class="board">
+      <div class="board-head">
+        <span class="kind" id="kind">최소공배수</span>
+        <h2 id="ptitle">문제</h2>
+        <button class="ghost" id="shuffle" type="button">↺ 처음부터</button>
+      </div>
+      <p class="q" id="pq"></p>
+      <svg id="gstage" class="gear-svg" role="img" aria-label="톱니바퀴 그림"></svg>
+      <div class="board-foot">
+        <span class="legend" id="legend"><span><i style="background:var(--c1)"></i>A 톱니바퀴</span><span><i style="background:var(--c2)"></i>B 톱니바퀴</span></span>
+        <span class="chip" id="chip" hidden></span>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="box try">
+        <h3>먼저 풀어 볼까요?</h3>
+        <form id="tryform" autocomplete="off">
+          <div class="fields" id="tryfields"></div>
+          <button class="btn primary" type="submit">확인</button>
+        </form>
+        <p class="fb" id="fb" aria-live="polite"></p>
+      </div>
+
+      <div class="box">
+        <div class="stephead">
+          <span class="stepno" id="stepno">1 / 5 단계</span>
+          <div class="dots" id="dots"></div>
+        </div>
+        <p class="say" id="say" aria-live="polite"></p>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">◀ 이전</button>
+          <button class="btn" id="play" type="button">▶ 자동</button>
+          <button class="btn primary" id="next" type="button">다음 ▶</button>
+        </div>
+      </div>
+
+      <div class="box notes">
+        <h3>풀이 노트</h3>
+        <div id="notes"></div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="ideas">
+    <h2>오늘 배운 두 가지 비법</h2>
+    <div class="idea-grid">
+      <div class="idea i1"><h3>배수를 나열하기</h3><p>각 톱니 수의 배수를 나열하면서 두 줄에서 처음으로 똑같이 나오는 수를 찾아요. 그게 공배수, 그중 가장 작은 것이 최소공배수예요.</p></div>
+      <div class="idea i2"><h3>바퀴 수 = 최소공배수 ÷ 톱니 수</h3><p>최소공배수를 각 톱니바퀴의 톱니 수로 나누면, 처음 자리로 돌아오기까지 그 바퀴가 돌아야 하는 횟수가 나와요.</p></div>
+      <div class="idea i3"><h3>시간 = 바퀴 수 × 1바퀴 시간</h3><p>한 바퀴 도는 데 걸리는 시간을 알면, 바퀴 수를 곱해서 두 톱니바퀴가 동시에 처음 자리로 돌아오는 시간을 구할 수 있어요.</p></div>
+      <div class="idea i4"><h3>맞물린 톱니바퀴는 반대로 돈다</h3><p>두 톱니바퀴가 맞물려 있으면 한쪽이 시계 방향이면 다른 쪽은 반시계 방향으로 돌아요. 톱니 수가 적을수록 더 빨리 돌아요.</p></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const gcd = (a,b) => b ? gcd(b,a%b) : a;
+const lcm = (a,b) => a*b/gcd(a,b);
+
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); if(parent) parent.appendChild(e); return e; }
+const txt = (x,y,s,cls,g) => { const t = el('text',{x,y,class:cls},g); t.textContent = s; return t; };
+const poly = (pts,cls,g) => el('polygon',{points:pts.map(p=>p.join(',')).join(' '),class:cls},g);
+
+/* ---------- 톱니바퀴 그리기 ---------- */
+function buildGearShape(parent, cx, cy, Rout, teeth, cls){
+  const Rin = Rout*0.8, ta = 360/teeth, pts=[];
+  for(let i=0;i<teeth;i++){
+    const a0 = i*ta, wt = ta*0.32, wr = ta*0.46;
+    [[a0-wr,Rin],[a0-wt,Rout],[a0+wt,Rout],[a0+wr,Rin]].forEach(([deg,rad])=>{
+      const a = deg*Math.PI/180;
+      pts.push([cx+rad*Math.cos(a), cy+rad*Math.sin(a)]);
+    });
+  }
+  poly(pts,'gear '+cls,parent);
+  el('circle',{cx,cy,r:Rout*0.32,class:'hub'},parent);
+  el('circle',{cx,cy,r:Rout*0.08,class:'axle'},parent);
+}
+function makeGear(svg, cx, cy, Rout, teeth, cls, markDeg){
+  const g = el('g',{},svg);
+  buildGearShape(g,cx,cy,Rout,teeth,cls);
+  const a = markDeg*Math.PI/180;
+  el('circle',{cx:cx+Rout*1.0*Math.cos(a), cy:cy+Rout*1.0*Math.sin(a), r:Rout*0.16, class:'mark '+cls+'-mark'},g);
+  g._c = {cx,cy};
+  return g;
+}
+function setRot(g, deg){ g.setAttribute('transform', `rotate(${deg} ${g._c.cx} ${g._c.cy})`); }
+function pulseMark(g, cls){ if(reduce) return; const m=g.querySelector('.'+cls+'-mark'); if(!m) return; m.classList.remove('pulse'); void m.getBBox(); m.classList.add('pulse'); }
+
+function layout(Ta, Tb){
+  const mod = 20/(Ta+Tb);
+  const Ra = Ta*mod, Rb = Tb*mod, R = Math.max(Ra,Rb);
+  const cy = R+2.6, cxA = Ra+2, cxB = cxA+Ra+Rb;
+  const vw = cxB+Rb+2, vh = cy+R+2.2;
+  return {Ra,Rb,cy,cxA,cxB,vw,vh};
+}
+
+function renderStage(svg, Ta, Tb){
+  svg.innerHTML='';
+  const L = layout(Ta,Tb);
+  svg.setAttribute('viewBox', `0 0 ${L.vw} ${L.vh}`);
+  const meshX = L.cxA+L.Ra;
+  el('line',{x1:meshX,y1:L.cy-Math.max(L.Ra,L.Rb)-.6,x2:meshX,y2:L.cy+Math.max(L.Ra,L.Rb)+.6,class:'mesh'},svg);
+  const gA = makeGear(svg, L.cxA, L.cy, L.Ra, Ta, 'a', 0);
+  const gB = makeGear(svg, L.cxB, L.cy, L.Rb, Tb, 'b', 180);
+  const spark = el('circle',{cx:meshX,cy:L.cy,r:.3,class:'spark'},svg);
+  const tA = txt(L.cxA, L.cy+Math.max(L.Ra,L.Rb)+1.5, `A · 톱니 ${Ta}개 · 0바퀴`, 'lbl', svg);
+  const tB = txt(L.cxB, L.cy+Math.max(L.Ra,L.Rb)+1.5, `B · 톱니 ${Tb}개 · 0바퀴`, 'lbl', svg);
+  return {gA,gB,spark,tA,tB,L};
+}
+
+/* 독립 타이밍 토큰으로 애니메이션 취소를 다룬다 (화면마다 자기 토큰을 가짐) */
+function makeAnimator(){
+  let tok = 0;
+  function run(gA, gB, rotA, rotB, durMs, {onA,onB,onDone}={}){
+    const my = ++tok;
+    return new Promise(res=>{
+      const finish = ()=>{ if(my===tok){ setRot(gA,rotA*360); setRot(gB,-rotB*360); } onDone && onDone(); res(); };
+      if(reduce || durMs<=0){ setRot(gA,rotA*360); setRot(gB,-rotB*360); onA&&onA(rotA); onB&&onB(rotB); onDone&&onDone(); res(); return; }
+      let lastA=0,lastB=0; const t0=performance.now();
+      function frame(now){
+        if(my!==tok) return;
+        const t=Math.min(1,(now-t0)/durMs);
+        const angA=t*360*rotA, angB=-t*360*rotB;
+        setRot(gA,angA); setRot(gB,angB);
+        const curA=Math.floor(angA/360), curB=Math.floor(Math.abs(angB)/360);
+        if(curA>lastA){ lastA=curA; onA&&onA(curA); }
+        if(curB>lastB){ lastB=curB; onB&&onB(curB); }
+        if(t<1) requestAnimationFrame(frame); else finish();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+  return {run, cancel(){ tok++; }};
+}
+
+/* ---------- 인트로: 최소공배수 개념 (4개 vs 6개) ---------- */
+(function(){
+  const isvg = $('istage'), isay = $('isay');
+  const Ta=4, Tb=6, L_=lcm(Ta,Tb), ra=L_/Ta, rb=L_/Tb;
+  const anim = makeAnimator();
+
+  function setup(){ return renderStage(isvg, Ta, Tb); }
+
+  async function playIntro(){
+    anim.cancel();
+    isay.innerHTML = `톱니 <b>${Ta}개</b>짜리 <span class="r">A</span>와 톱니 <b>${Tb}개</b>짜리 <span class="g">B</span>가 맞물려 있어요. 점으로 표시된 두 톱니가 지금 막 만났어요. 돌리면서 이 둘이 다시 만나는 순간을 찾아볼게요.`;
+    const S = setup();
+    await new Promise(r=>setTimeout(r, reduce?0:900));
+    const notesSeen = {a:[], b:[]};
+    await anim.run(S.gA, S.gB, ra, rb, reduce?0:3200, {
+      onA:(n)=>{ pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`; notesSeen.a.push(n*Ta);
+        isay.innerHTML = `<span class="r">A</span>가 <b>${n}바퀴</b> 돌았어요 → <span class="r">${Ta}</span>의 배수: ${notesSeen.a.join(', ')}`; },
+      onB:(n)=>{ pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`; notesSeen.b.push(n*Tb);
+        isay.innerHTML = `<span class="g">B</span>가 <b>${n}바퀴</b> 돌았어요 → <span class="g">${Tb}</span>의 배수: ${notesSeen.b.join(', ')}`; },
+    });
+    S.spark.classList.add('go');
+    isay.innerHTML = `표시된 두 톱니가 다시 만났어요! <span class="r">${Ta}</span>의 배수(4,8,<b>12</b>...)와 <span class="g">${Tb}</span>의 배수(6,<b>12</b>...) 중 <b>처음으로 같아지는 수 12</b>가 바로 <b>최소공배수</b>예요. 그래서 A는 ${ra}바퀴, B는 ${rb}바퀴 만에 다시 만나요.`;
+  }
+
+  $('ireplay').onclick = playIntro;
+  $('iskip').onclick = () => document.querySelector('.tabs').scrollIntoView({behavior: reduce?'auto':'smooth', block:'start'});
+  playIntro();
+})();
+
+/* ---------- 문제 데이터 ---------- */
+const G = {};
+
+G.g1 = {
+  name:'톱니 9개 vs 12개', kind:'최소공배수',
+  p:{Ta:9, Tb:12},
+  q:p=>`톱니 ${p.Ta}개인 A와 톱니 ${p.Tb}개인 B가 맞물려 돌아가요. 처음 맞물렸던 두 톱니가 다시 만나려면 A와 B는 각각 몇 바퀴를 돌아야 할까요?`,
+  fields:[['ra','A','바퀴'],['rb','B','바퀴']],
+  ans(p){ const l=lcm(p.Ta,p.Tb); return {ra:l/p.Ta, rb:l/p.Tb, l}; },
+  hint(p,v){ const a=this.ans(p); if(v.ra===p.Ta&&v.rb===p.Tb) return '톱니 수를 바퀴 수로 그대로 적었어요. 바퀴 수는 최소공배수를 톱니 수로 나눈 값이에요.'; },
+  steps(p){ const {Ta,Tb}=p, {ra,rb,l}=this.ans(p); return [
+    {say:`두 톱니바퀴가 맞물려 있어요. A는 톱니 ${Ta}개, B는 톱니 ${Tb}개예요. 빨간 점과 초록 점이 지금 막 만났어요. 돌아가다 보면 이 둘은 다시 만나겠죠. 각각 몇 바퀴 돌아야 할까요?`,
+     run:async S=>{ await new Promise(r=>setTimeout(r,200)); }},
+    {say:`<span class="r">A</span>가 1바퀴 돌 때마다 표시한 톱니는 처음 자리로 돌아와요. 그래서 A의 배수를 나열하면: <b>${Ta}, ${2*Ta}, ${3*Ta}, ${4*Ta} ...</b>`,
+     note:`A(${Ta})의 배수: ${Ta}, ${2*Ta}, ${3*Ta}, ${4*Ta} ...`,
+     run:async S=>{ await S.anim.run(S.gA, S.gB, 2, 2*Tb/Ta, reduce?0:1400, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}}); }},
+    {say:`<span class="g">B</span>도 마찬가지예요. B의 배수를 나열하면: <b>${Tb}, ${2*Tb}, ${3*Tb} ...</b>`,
+     note:`B(${Tb})의 배수: ${Tb}, ${2*Tb}, ${3*Tb} ...`,
+     run:async S=>{ /* 그대로 둔다 */ await new Promise(r=>setTimeout(r,150)); }},
+    {say:`두 배수 줄을 나란히 보면 <b>${l}</b>이 두 줄에 처음으로 함께 나와요. 이렇게 두 수의 공통 배수 중 가장 작은 수를 <b>최소공배수</b>라고 해요.`,
+     note:`최소공배수(${Ta}, ${Tb}) = <b>${l}</b>`,
+     run:async S=>{ await new Promise(r=>setTimeout(r,200)); }},
+    {final:true,
+     say:`그래서 A는 ${l}÷${Ta} = <b>${ra}바퀴</b>, B는 ${l}÷${Tb} = <b>${rb}바퀴</b> 돌아야 처음 맞물렸던 톱니가 다시 만나요!`,
+     note:`A = ${l}÷${Ta} = <b>${ra}바퀴</b>, B = ${l}÷${Tb} = <b>${rb}바퀴</b>`,
+     run:async S=>{ S.tA.textContent=`A · 톱니 ${Ta}개 · 0바퀴`; S.tB.textContent=`B · 톱니 ${Tb}개 · 0바퀴`;
+       await S.anim.run(S.gA, S.gB, ra, rb, reduce?0:2600, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
+       S.spark.classList.add('go'); }},
+  ];}
+};
+
+G.g2 = {
+  name:'톱니 50개 vs 60개', kind:'최소공배수 + 시간',
+  p:{Ta:50, Tb:60, minA:20},
+  q:p=>`톱니 ${p.Ta}개인 A와 톱니 ${p.Tb}개인 B가 맞물려 돌아가요. A는 1바퀴 도는 데 ${p.minA}분이 걸려요. 처음 맞물렸던 톱니가 다시 만나려면 각각 몇 바퀴를 돌아야 하고, 몇 분 뒤에 B도 자기 자리로 돌아올까요?`,
+  fields:[['ra','A','바퀴'],['rb','B','바퀴'],['t','시간','분']],
+  ans(p){ const l=lcm(p.Ta,p.Tb), ra=l/p.Ta, rb=l/p.Tb; return {ra, rb, l, t:ra*p.minA}; },
+  hint(p,v){ if(v.t===p.minA) return '시간은 A의 바퀴 수만큼 20분을 곱해야 해요.'; },
+  steps(p){ const {Ta,Tb,minA}=p, {ra,rb,l,t}=this.ans(p); return [
+    {say:`이번엔 톱니 수가 더 많아요. A는 ${Ta}개, B는 ${Tb}개예요. 방법은 똑같아요. 먼저 두 톱니 수의 <b>최소공배수</b>부터 찾아볼게요.`,
+     run:async S=>{ await new Promise(r=>setTimeout(r,200)); }},
+    {say:`${Ta}와 ${Tb}의 배수를 나열해서 비교하면, 처음 같아지는 수는 <b>${l}</b>이에요. (${Ta} × ${Ta===0?0:l/Ta/( (l/Ta) )} 처럼 하나씩 늘려가며 찾아도 되고, 두 수를 소인수분해해서 구해도 돼요.)`,
+     note:`최소공배수(${Ta}, ${Tb}) = <b>${l}</b>`,
+     run:async S=>{ await new Promise(r=>setTimeout(r,150)); }},
+    {say:`그래서 A는 ${l}÷${Ta} = <b>${ra}바퀴</b>, B는 ${l}÷${Tb} = <b>${rb}바퀴</b> 돌면 처음 맞물렸던 톱니가 다시 만나요.`,
+     note:`A = ${l}÷${Ta} = <b>${ra}바퀴</b>, B = ${l}÷${Tb} = <b>${rb}바퀴</b>`,
+     run:async S=>{ await S.anim.run(S.gA, S.gB, ra, rb, reduce?0:2800, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
+       S.spark.classList.add('go'); }},
+    {final:true,
+     say:`A는 1바퀴에 ${minA}분이 걸리니까, ${ra}바퀴를 도는 데는 ${ra} × ${minA} = <b>${t}분</b>이 걸려요. 그 ${t}분 동안 B도 정확히 ${rb}바퀴를 돌아서 자기 자리로 돌아와요!`,
+     note:`시간 = ${ra}바퀴 × ${minA}분 = <b>${t}분</b>`,
+     run:async S=>{ await new Promise(r=>setTimeout(r,200)); }},
+  ];}
+};
+
+G.g3 = {
+  name:'톱니 20개 vs 30개', kind:'최소공배수 + 시간',
+  p:{Ta:20, Tb:30, minA:18},
+  q:p=>`이번엔 A는 톱니 ${p.Ta}개, B는 톱니 ${p.Tb}개예요. A가 1바퀴 도는 데 ${p.minA}분이 걸려요. 처음 맞물렸던 톱니가 다시 만나는 데 걸리는 바퀴 수와 시간을 구해 보세요.`,
+  fields:[['ra','A','바퀴'],['rb','B','바퀴'],['t','시간','분']],
+  ans(p){ const l=lcm(p.Ta,p.Tb), ra=l/p.Ta, rb=l/p.Tb; return {ra, rb, l, t:ra*p.minA}; },
+  hint(p,v){ const a=this.ans(p); if(v.t===p.minA*a.rb) return 'B의 바퀴 수가 아니라 A의 바퀴 수에 1바퀴 시간을 곱해야 해요.'; },
+  steps(p){ const {Ta,Tb,minA}=p, {ra,rb,l,t}=this.ans(p); return [
+    {say:`이번엔 톱니 수가 ${Ta}개와 ${Tb}개예요. 둘 다 10의 배수라서 공통된 부분이 많아요. 최소공배수부터 구해 볼까요?`,
+     run:async S=>{ await new Promise(r=>setTimeout(r,200)); }},
+    {say:`${Ta}의 배수: ${Ta}, ${2*Ta}, ${3*Ta} ... / ${Tb}의 배수: ${Tb}, ${2*Tb} ... 두 줄에서 처음 같아지는 수는 <b>${l}</b>이에요.`,
+     note:`최소공배수(${Ta}, ${Tb}) = <b>${l}</b>`,
+     run:async S=>{ await new Promise(r=>setTimeout(r,150)); }},
+    {say:`A는 ${l}÷${Ta} = <b>${ra}바퀴</b>, B는 ${l}÷${Tb} = <b>${rb}바퀴</b> 돌면 두 표시 톱니가 다시 만나요.`,
+     note:`A = ${l}÷${Ta} = <b>${ra}바퀴</b>, B = ${l}÷${Tb} = <b>${rb}바퀴</b>`,
+     run:async S=>{ await S.anim.run(S.gA, S.gB, ra, rb, reduce?0:2400, {onA:n=>{pulseMark(S.gA,'a'); S.tA.textContent=`A · 톱니 ${Ta}개 · ${n}바퀴`;}, onB:n=>{pulseMark(S.gB,'b'); S.tB.textContent=`B · 톱니 ${Tb}개 · ${n}바퀴`;}});
+       S.spark.classList.add('go'); }},
+    {final:true,
+     say:`A가 1바퀴 도는 데 ${minA}분이니, ${ra}바퀴 도는 데는 ${ra} × ${minA} = <b>${t}분</b>이 걸려요. 톱니 수가 적을수록 더 빨리 도니까, 그 사이 B는 더 적은 ${rb}바퀴만 돌고도 정확히 자기 자리로 돌아와요.`,
+     note:`시간 = ${ra}바퀴 × ${minA}분 = <b>${t}분</b>`,
+     run:async S=>{ await new Promise(r=>setTimeout(r,200)); }},
+  ];}
+};
+
+/* ---------- 화면 제어 ---------- */
+const ORDER=['g1','g2','g3'];
+let cur='g1', step=0, steps=[], playing=false, timer=0, S=null;
+
+function loadProblem(id){
+  clearTimeout(timer); setPlaying(false);
+  cur=id; const prob=G[id], p=prob.p;
+  steps = prob.steps(p);
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', String(t.dataset.id===id)));
+  $('kind').textContent = prob.kind;
+  $('ptitle').textContent = prob.name;
+  $('pq').textContent = prob.q(p);
+  $('chip').hidden = true;
+  const tf = $('tryfields'); tf.innerHTML = prob.fields.map(([k,label,unit])=>
+    `<span class="field"><b>${label}</b><input id="in-${k}" inputmode="numeric" pattern="[0-9]*" aria-label="${label} 답"><span class="unit">${unit}</span></span>`).join('');
+  $('fb').textContent=''; $('fb').className='fb';
+  const stage = $('gstage');
+  S = renderStage(stage, p.Ta, p.Tb);
+  S.anim = makeAnimator();
+  render(0);
+}
+
+async function render(k){
+  step=k; updatePanel();
+  S.anim.cancel();
+  S.tA.textContent = `A · 톱니 ${G[cur].p.Ta}개 · 0바퀴`;
+  S.tB.textContent = `B · 톱니 ${G[cur].p.Tb}개 · 0바퀴`;
+  S.spark.classList.remove('go');
+  for(let i=0;i<=k;i++){
+    await steps[i].run(S);
+  }
+  if(playing){
+    if(step<steps.length-1) timer=setTimeout(()=>render(step+1), 1800);
+    else setPlaying(false);
+  }
+}
+
+function updatePanel(){
+  const prob=G[cur], p=prob.p, st=steps[step];
+  $('stepno').textContent = `${step+1} / ${steps.length} 단계`;
+  $('say').innerHTML = st.say;
+  const ns = steps.slice(0,step+1).filter(s=>s.note);
+  $('notes').innerHTML = ns.length ? '<ol>'+ns.map(s=>`<li>${s.note}</li>`).join('')+'</ol>'
+    : '<p class="empty">풀이를 진행하면 여기에 식이 차곡차곡 쌓여요.</p>';
+  $('dots').innerHTML = steps.map((_,i)=>`<button type="button" aria-label="${i+1}단계로" class="${i<=step?'on':''}" data-k="${i}"></button>`).join('');
+  $('prev').disabled = step===0;
+  const last = step===steps.length-1;
+  $('next').textContent = last ? '↺ 다시 보기' : '다음 ▶';
+  const fi = steps.findIndex(s=>s.final), chip=$('chip');
+  const show = step>=fi;
+  if(show && chip.hidden){ const a=prob.ans(p); chip.textContent = `A ${a.ra}바퀴 · B ${a.rb}바퀴${a.t?` · ${a.t}분`:''}`; chip.hidden=false; }
+  else if(!show) chip.hidden=true;
+}
+
+function setPlaying(on){ playing=on; $('play').textContent = on ? '⏸ 멈춤' : '▶ 자동'; if(!on) clearTimeout(timer); }
+function go(k){ clearTimeout(timer); if(k<0||k>=steps.length) return; render(k); }
+
+$('next').onclick = () => { setPlaying(false); if(step===steps.length-1) render(0); else go(step+1); };
+$('prev').onclick = () => { setPlaying(false); go(step-1); };
+$('play').onclick = () => { if(playing){ setPlaying(false); return; } setPlaying(true); go(step===steps.length-1?0:step+1); };
+$('dots').onclick = e => { const b=e.target.closest('button'); if(b){ setPlaying(false); go(+b.dataset.k); } };
+$('shuffle').onclick = () => loadProblem(cur);
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>loadProblem(t.dataset.id));
+document.addEventListener('keydown', e=>{
+  if(e.target.closest('input,textarea')) return;
+  if(e.key==='ArrowRight' && step<steps.length-1){ setPlaying(false); go(step+1); }
+  if(e.key==='ArrowLeft'){ setPlaying(false); go(step-1); }
+});
+$('tryform').addEventListener('submit', e=>{
+  e.preventDefault();
+  const prob=G[cur], p=prob.p, a=prob.ans(p), fb=$('fb');
+  const v={};
+  for(const [k] of prob.fields){
+    const raw=$('in-'+k).value.trim();
+    if(!raw){ fb.className='fb bad'; fb.textContent='모든 칸에 숫자를 적어 주세요.'; return; }
+    v[k] = Number(raw.replace(/[^0-9.]/g,''));
+  }
+  const correct = prob.fields.every(([k])=> v[k]===a[k]);
+  if(correct){ fb.className='fb ok'; fb.textContent='정답이에요! 🎉 풀이를 보면서 내 방법과 비교해 봐요.'; }
+  else { fb.className='fb bad'; fb.textContent=(prob.hint&&prob.hint(p,v)) || '아쉬워요. ‘다음 ▶’을 눌러 풀이를 한 단계씩 따라가 봐요.'; }
+});
+
+loadProblem('g1');
+})();
+</script>
+
+</body></html>

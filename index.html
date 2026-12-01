@@ -32,7 +32,9 @@
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.65}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.top{padding-block:28px 4px}
-.eyebrow{margin:0;font-size:.82rem;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.eyebrow{margin:0;font-size:.82rem;letter-spacing:.08em;color:var(--muted);font-weight:700;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.navlink{font-size:.82rem;font-weight:700;color:var(--accent);text-decoration:none;border:1.5px solid var(--line);padding:3px 10px;border-radius:99px;letter-spacing:0}
+.navlink:hover{border-color:var(--accent)}
 h1{font-family:var(--f-disp);font-weight:400;font-size:clamp(2rem,5.5vw,3rem);line-height:1.15;margin:.15em 0 .2em;text-wrap:balance}
 h1 .m{color:var(--c1)} h1 .n{color:var(--c2)}
 .lede{margin:0;max-width:62ch;color:var(--muted)}
@@ -153,7 +155,7 @@ h1 .m{color:var(--c1)} h1 .n{color:var(--c2)}
 
 <header class="top">
   <div class="wrap">
-    <p class="eyebrow">초등 5학년 · 다각형의 둘레와 넓이 · 심화</p>
+    <p class="eyebrow">초등 5학년 · 다각형의 둘레와 넓이 · 심화 <a class="navlink" href="gears.html">최소공배수 톱니바퀴 문제 ▶</a></p>
     <h1><span class="m">둘레</span>와 <span class="n">넓이</span> 탐험</h1>
     <p class="lede">울퉁불퉁한 도형도 선을 옮기고, 나누고, 빼고, 모으면 쉽게 풀 수 있어요. 문제를 고른 다음 <b>다음 ▶</b>을 눌러 그림이 움직이는 것을 보며 한 단계씩 따라가 보세요.</p>
   </div>
